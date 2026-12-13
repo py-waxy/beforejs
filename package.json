@@ -1,0 +1,56 @@
+{
+  "name": "beforejs",
+  "version": "0.1.0",
+  "description": "Reports server-rendered content, and what appears only after JavaScript runs.",
+  "type": "module",
+  "bin": {
+    "beforejs": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test 'dist/**/*.test.js'",
+    "test:unit": "npm run build && node --test 'dist/extract.test.js' 'dist/compare.test.js' 'dist/source.test.js' 'dist/sitemap.test.js' 'dist/report.test.js' 'dist/cli-files.test.js' 'dist/readme-sample.test.js'",
+    "test:integration": "npm run build && node --test 'dist/live.test.js'",
+    "beforejs": "node dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/py-waxy/beforejs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/py-waxy/beforejs/issues"
+  },
+  "homepage": "https://github.com/py-waxy/beforejs#readme",
+  "keywords": [
+    "ssr",
+    "seo",
+    "nextjs",
+    "crawler",
+    "googlebot",
+    "hydration",
+    "cli"
+  ],
+  "author": "Gage Manning <py.waxy@gmail.com>",
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.1.2",
+    "playwright-core": "^1.57.0",
+    "typescript": "^5.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "playwright": "^1.57.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
