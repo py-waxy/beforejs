@@ -20,12 +20,20 @@ Fetch waits for the full streamed body (no JavaScript). Hydrate paints the same 
 
 Each side yields title, canonical, robots, H1s, main text, links, and JSON-LD. Scripts, styles, and Next.js flight payloads are ignored for word counts. Compare is fixture-tested; the browser only collects HTML. This is not Google’s renderer; it shows the gap between SSR and a real paint.
 
+### Severity
+
+| Severity | Triggers | Fails CI |
+| --- | --- | --- |
+| **high** | title / h1 / canonical change; thin main text | yes |
+| **medium** | JSON-LD only after JavaScript | yes |
+| **low** | links only after JavaScript | only with `--strict` |
+
 ### Exit codes
 
 | Exit | Meaning |
 | --- | --- |
-| `0` | Signals present in SSR and unchanged after paint |
-| `1` | Content only after JS, or title / canonical / H1 changed |
+| `0` | No high/medium findings (links-only is OK unless `--strict`) |
+| `1` | High/medium findings, or any finding with `--strict` |
 | `2` | Bad input or runtime error |
 
 ## Install
@@ -42,6 +50,9 @@ File compares and `beforejs source` do not need Chromium.
 ```sh
 # Live URL
 beforejs https://example.com/product/trail-runner-pro
+
+# Fail on low-severity link diffs too
+beforejs https://example.com/product/trail-runner-pro --strict
 
 # Sitemap (default cap: 50)
 beforejs --sitemap https://example.com/sitemap.xml --max-urls 20
@@ -71,22 +82,29 @@ node dist/cli.js \
 # → exit 1
 ```
 
+On a TTY, live audits show a spinner then a framed color report. Pipes, `--json`, and `NO_COLOR` stay plain.
+
 ```text
-https://example.com/categories
+FAIL  https://example.com/categories
+h1 changed after paint (none → Shop categories); Thin SSR body (0 → 21 words).
+
+OK    title present in SSR
+
+Findings
+  [high]   h1          none → Shop categories
+           Keep the H1 identical in SSR and after paint; render it in the server HTML, not a client useEffect.
+  [high]   main text   0 → 21 words
+           Render primary page copy in the SSR HTML (Server Components / initial data), not only after a client fetch.
+  [low]    links       (2)
+           Extra links after JS are often nav/auth; include them in SSR only if crawlers must see them without JavaScript.
+    /categories/apparel
+    /categories/electronics
 
 Server-rendered
-  title: Categories
-  h1: none
-  main text: 0 words
-  links: 0
-
-Only after JavaScript
-  h1: Shop categories
-  links: /categories/apparel, /categories/electronics
-  main text: 0 → 21 words
-
-Changed after paint
-  h1: none → Shop categories
+  title       Categories
+  h1          none
+  main text   0 words
+  links       0
 ```
 
 ## Develop

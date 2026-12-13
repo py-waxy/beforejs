@@ -3,10 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { compareSignals } from "./compare.js";
+import { compareSignals, resultPasses } from "./compare.js";
 import { extractSignals } from "./extract.js";
 import { fetchSsrHtml } from "./fetch-ssr.js";
 import { fetchHydratedSignals, launchBrowser } from "./hydrate.js";
+import { createProgress } from "./progress.js";
 import {
   formatRouteReport,
   formatSourceFindings,
@@ -15,9 +16,11 @@ import {
 } from "./report.js";
 import { urlsFromSitemap } from "./sitemap.js";
 import { scanAppRouter } from "./source.js";
+import { useColor } from "./style.js";
 
 type CliOptions = {
   json: boolean;
+  strict: boolean;
   maxUrls: number;
   ssrFile: string | null;
   hydratedFile: string | null;
@@ -32,15 +35,16 @@ function printHelp(): void {
   const text = `beforejs — reports server-rendered content, and what appears only after JavaScript runs.
 
 Usage:
-  beforejs <url> [--json] [--max-urls N]
-  beforejs --sitemap <sitemap-url> [--max-urls N] [--json]
-  beforejs <base-url> --sitemap <sitemap-url> [--max-urls N] [--json]
-  beforejs --ssr <file.html> --hydrated <file.html> [--url <label>] [--json]
+  beforejs <url> [--json] [--strict] [--max-urls N]
+  beforejs --sitemap <sitemap-url> [--max-urls N] [--json] [--strict]
+  beforejs <base-url> --sitemap <sitemap-url> [--max-urls N] [--json] [--strict]
+  beforejs --ssr <file.html> --hydrated <file.html> [--url <label>] [--json] [--strict]
   beforejs source <app-dir> [--json]
   beforejs install
 
 Options:
   --json          Print machine-readable JSON
+  --strict        Fail on low-severity findings (extra links after JS)
   --max-urls N    Cap sitemap URLs (default 50)
   --ssr PATH      Compare saved SSR HTML (with --hydrated)
   --hydrated PATH Compare saved hydrated HTML (with --ssr)
@@ -49,9 +53,14 @@ Options:
   -h, --help      Show this help
 
 Exit codes:
-  0  every reported signal is present in the SSR response and unchanged after paint
-  1  indexable content appears only after JavaScript, or title/canonical/H1 changed
+  0  no high/medium findings (links-only is OK unless --strict)
+  1  high/medium findings, or any finding with --strict
   2  usage or runtime error
+
+Severity:
+  high    title / h1 / canonical change, thin main text
+  medium  JSON-LD only after JavaScript
+  low     links only after JavaScript
 `;
   process.stdout.write(text);
 }
@@ -59,6 +68,7 @@ Exit codes:
 function parseArgs(argv: string[]): CliOptions {
   const opts: CliOptions = {
     json: false,
+    strict: false,
     maxUrls: 50,
     ssrFile: null,
     hydratedFile: null,
@@ -73,6 +83,7 @@ function parseArgs(argv: string[]): CliOptions {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "--json") opts.json = true;
+    else if (arg === "--strict") opts.strict = true;
     else if (arg === "--help" || arg === "-h") opts.help = true;
     else if (arg === "--max-urls") {
       const value = Number.parseInt(args[++i] ?? "", 10);
@@ -131,33 +142,72 @@ function rewriteSitemapUrls(urls: string[], baseUrl: string | undefined): string
   });
 }
 
-async function auditUrls(urls: string[], json: boolean): Promise<number> {
-  const browser = await launchBrowser();
-  const reports: RouteReport[] = [];
+function shortUrl(url: string): string {
   try {
-    for (const url of urls) {
+    const u = new URL(url);
+    const path = u.pathname === "/" ? "" : u.pathname;
+    const label = `${u.host}${path}`;
+    return label.length > 48 ? `${label.slice(0, 47)}…` : label;
+  } catch {
+    return url.length > 48 ? `${url.slice(0, 47)}…` : url;
+  }
+}
+
+async function auditUrls(
+  urls: string[],
+  options: { json: boolean; strict: boolean },
+): Promise<number> {
+  const pretty = !options.json && useColor(process.stdout);
+  const progress = createProgress({
+    enabled: !options.json && useColor(process.stderr),
+  });
+  const reports: RouteReport[] = [];
+  let browser: Awaited<ReturnType<typeof launchBrowser>> | null = null;
+
+  try {
+    progress.update("Launching Chromium…");
+    browser = await launchBrowser();
+
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i]!;
+      const prefix =
+        urls.length > 1 ? `[${i + 1}/${urls.length}] ` : "";
+      const label = shortUrl(url);
+
+      progress.update(`${prefix}Fetching SSR  ${label}`);
       const ssr = await fetchSsrHtml(url);
       if (ssr.status >= 400) {
         throw new Error(`SSR fetch failed: ${ssr.status} ${url}`);
       }
+
+      progress.update(`${prefix}Painting      ${label}`);
       const hydrated = await fetchHydratedSignals(url, { browser });
       reports.push({
         url,
         result: compareSignals(extractSignals(ssr.html), hydrated.signals),
       });
     }
+
+    progress.stop();
+  } catch (err) {
+    progress.fail();
+    throw err;
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
   }
 
-  if (json) {
+  if (options.json) {
     process.stdout.write(`${JSON.stringify({ reports }, null, 2)}\n`);
   } else {
     process.stdout.write(
-      `${reports.map((r) => formatRouteReport(r)).join("\n\n")}\n`,
+      `${reports
+        .map((r) =>
+          formatRouteReport(r, { strict: options.strict, color: pretty }),
+        )
+        .join("\n\n")}\n`,
     );
   }
-  return reportsOk(reports) ? 0 : 1;
+  return reportsOk(reports, { strict: options.strict }) ? 0 : 1;
 }
 
 async function runInstall(): Promise<number> {
@@ -207,7 +257,10 @@ async function main(): Promise<number> {
       if (opts.json) {
         process.stdout.write(`${JSON.stringify({ findings }, null, 2)}\n`);
       } else {
-        process.stdout.write(`${formatSourceFindings(findings)}\n`);
+        const color = useColor(process.stdout);
+        process.stdout.write(
+          `${formatSourceFindings(findings, { color })}\n`,
+        );
       }
       return findings.length === 0 ? 0 : 1;
     } catch (err) {
@@ -230,9 +283,12 @@ async function main(): Promise<number> {
       if (opts.json) {
         process.stdout.write(`${JSON.stringify({ reports: [report] }, null, 2)}\n`);
       } else {
-        process.stdout.write(`${formatRouteReport(report)}\n`);
+        const color = useColor(process.stdout);
+        process.stdout.write(
+          `${formatRouteReport(report, { strict: opts.strict, color })}\n`,
+        );
       }
-      return report.result.ok ? 0 : 1;
+      return resultPasses(report.result, { strict: opts.strict }) ? 0 : 1;
     }
 
     let urls: string[] = [];
@@ -248,7 +304,7 @@ async function main(): Promise<number> {
       return 2;
     }
 
-    return await auditUrls(urls, opts.json);
+    return await auditUrls(urls, { json: opts.json, strict: opts.strict });
   } catch (err) {
     process.stderr.write(`${(err as Error).message}\n`);
     return 2;

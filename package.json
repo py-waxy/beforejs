@@ -15,7 +15,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "npm run build && node --import tsx --test 'test/**/*.test.ts'",
-    "test:unit": "npm run build && node --import tsx --test test/extract.test.ts test/compare.test.ts test/source.test.ts test/sitemap.test.ts test/report.test.ts test/cli-files.test.ts test/readme-sample.test.ts",
+    "test:unit": "npm run build && node --import tsx --test test/extract.test.ts test/compare.test.ts test/source.test.ts test/sitemap.test.ts test/report.test.ts test/cli-files.test.ts test/readme-sample.test.ts test/style.test.ts",
     "test:integration": "npm run build && node --import tsx --test test/live.test.ts",
     "beforejs": "node dist/cli.js"
   },
@@ -43,6 +43,7 @@
   "license": "MIT",
   "dependencies": {
     "cheerio": "^1.1.2",
+    "picocolors": "^1.1.1",
     "playwright-core": "^1.57.0",
     "typescript": "^5.7.0"
   },

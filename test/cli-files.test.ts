@@ -26,8 +26,9 @@ describe("cli file compare", () => {
       "https://example.com/product/example",
     ]);
     assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^PASS  https:\/\/example\.com\/product\/example/m);
     assert.match(result.stdout, /Server-rendered/);
-    assert.match(result.stdout, /Only after JavaScript\n  none/);
+    assert.doesNotMatch(result.stdout, /Findings/);
   });
 
   it("exits 1 for a client shell", () => {
@@ -40,7 +41,38 @@ describe("cli file compare", () => {
       "https://example.com/categories",
     ]);
     assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^FAIL  https:\/\/example\.com\/categories/m);
+    assert.match(result.stdout, /Thin SSR body/);
+    assert.match(result.stdout, /\[high\]/);
     assert.match(result.stdout, /Shop categories/);
+  });
+
+  it("exits 0 for links-only without --strict", () => {
+    const result = run([
+      "--ssr",
+      path.join(fixtures, "full-ssr.html"),
+      "--hydrated",
+      path.join(fixtures, "full-hydrated.html"),
+      "--url",
+      "https://example.com/product/example",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^PASS  /m);
+    assert.match(result.stdout, /\[low\]\s+links/);
+  });
+
+  it("exits 1 for links-only with --strict", () => {
+    const result = run([
+      "--ssr",
+      path.join(fixtures, "full-ssr.html"),
+      "--hydrated",
+      path.join(fixtures, "full-hydrated.html"),
+      "--url",
+      "https://example.com/product/example",
+      "--strict",
+    ]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^FAIL  /m);
   });
 
   it("prints JSON when --json is set", () => {
@@ -55,5 +87,7 @@ describe("cli file compare", () => {
     const parsed = JSON.parse(result.stdout);
     assert.equal(parsed.reports.length, 1);
     assert.equal(parsed.reports[0].result.ok, false);
+    assert.ok(Array.isArray(parsed.reports[0].result.findings));
+    assert.ok(parsed.reports[0].result.findings.length > 0);
   });
 });
