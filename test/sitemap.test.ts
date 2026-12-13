@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { urlsFromSitemap } from "./sitemap.js";
+import { urlsFromSitemap } from "../dist/sitemap.js";
 
 describe("urlsFromSitemap", () => {
   it("parses urlset entries and respects maxUrls", async () => {

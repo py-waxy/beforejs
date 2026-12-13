@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { compareSignals } from "./compare.js";
-import { extractSignals } from "./extract.js";
-import { fetchSsrHtml } from "./fetch-ssr.js";
-import { startFixtureServer, type FixtureServer } from "./fixture-server.js";
-import { fetchHydratedSignals, launchBrowser } from "./hydrate.js";
-import { urlsFromSitemap } from "./sitemap.js";
 import type { Browser } from "playwright-core";
+import { compareSignals } from "../dist/compare.js";
+import { extractSignals } from "../dist/extract.js";
+import { fetchSsrHtml } from "../dist/fetch-ssr.js";
+import { fetchHydratedSignals, launchBrowser } from "../dist/hydrate.js";
+import { urlsFromSitemap } from "../dist/sitemap.js";
+import { startFixtureServer, type FixtureServer } from "./fixture-server.js";
 
 describe("live SSR vs hydrated", () => {
   let server: FixtureServer;

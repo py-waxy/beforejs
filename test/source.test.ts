@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { scanAppRouter } from "./source.js";
+import { scanAppRouter } from "../dist/source.js";
 
 const appDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../test/fixtures/app-router",
+  "fixtures/app-router",
 );
 
 describe("scanAppRouter", () => {

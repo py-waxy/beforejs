@@ -3,13 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { compareSignals } from "./compare.js";
-import { extractSignals } from "./extract.js";
+import { compareSignals } from "../dist/compare.js";
+import { extractSignals } from "../dist/extract.js";
 
-const fixtures = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../test/fixtures",
-);
+const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
 
 function read(name: string): string {
   return fs.readFileSync(path.join(fixtures, name), "utf8");

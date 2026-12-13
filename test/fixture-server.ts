@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const FIXTURES_DIR = path.resolve(HERE, "../test/fixtures");
+export const FIXTURES_DIR = path.resolve(HERE, "fixtures");
 
 const LIVE_PAGES: Record<string, string> = {
   "/product/example": "live-product.html",

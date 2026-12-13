@@ -13,10 +13,10 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test 'dist/**/*.test.js'",
-    "test:unit": "npm run build && node --test 'dist/extract.test.js' 'dist/compare.test.js' 'dist/source.test.js' 'dist/sitemap.test.js' 'dist/report.test.js' 'dist/cli-files.test.js' 'dist/readme-sample.test.js'",
-    "test:integration": "npm run build && node --test 'dist/live.test.js'",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "npm run build && node --import tsx --test 'test/**/*.test.ts'",
+    "test:unit": "npm run build && node --import tsx --test test/extract.test.ts test/compare.test.ts test/source.test.ts test/sitemap.test.ts test/report.test.ts test/cli-files.test.ts test/readme-sample.test.ts",
+    "test:integration": "npm run build && node --import tsx --test test/live.test.ts",
     "beforejs": "node dist/cli.js"
   },
   "engines": {
@@ -48,7 +48,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "playwright": "^1.57.0"
+    "playwright": "^1.57.0",
+    "tsx": "^4.20.5"
   },
   "publishConfig": {
     "access": "public"

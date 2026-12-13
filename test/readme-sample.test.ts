@@ -3,9 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { compareSignals } from "./compare.js";
-import { extractSignals } from "./extract.js";
-import { formatRouteReport } from "./report.js";
+import { compareSignals } from "../dist/compare.js";
+import { extractSignals } from "../dist/extract.js";
+import { formatRouteReport } from "../dist/report.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fixtures = path.join(root, "test/fixtures");
